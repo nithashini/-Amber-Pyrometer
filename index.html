@@ -9,6 +9,129 @@
 <body>
   <div id="game-container">
     <canvas id="game-canvas" aria-label="G1520: Amber Pyrometer"></canvas>
+
+    <button id="hud-pause-btn" class="amber-btn small hidden" title="Pause (ESC)">|| PAUSE</button>
+
+    <div id="ui-overlay" class="ui-overlay">
+      <!-- Main Menu -->
+      <section id="screen-menu" class="panel">
+        <div class="badge">G1520 • CAVERN EXPEDITION</div>
+        <h1>AMBER PYROMETER</h1>
+        <p class="subtitle">Regulate the ancient kilns. Protect the fragile fossil cores.</p>
+        <div class="btn-stack">
+          <button id="btn-play" class="amber-btn primary">Play Game</button>
+          <button id="btn-levels" class="amber-btn">Select Level</button>
+          <button id="btn-howto" class="amber-btn">How to Play</button>
+          <button id="btn-settings" class="amber-btn">Settings</button>
+        </div>
+      </section>
+
+      <!-- Level Selection -->
+      <section id="screen-levels" class="panel hidden">
+        <h2>SELECT LEVEL</h2>
+        <div id="level-grid" class="level-grid"></div>
+        <div class="btn-row">
+          <button id="btn-levels-back" class="amber-btn">Back to Menu</button>
+        </div>
+      </section>
+
+      <!-- How to Play -->
+      <section id="screen-howto" class="panel hidden wide">
+        <h2>HOW TO PLAY</h2>
+        <div class="howto-grid">
+          <div class="howto-card">
+            <h3>Controls</h3>
+            <ul>
+              <li><strong>A / D</strong> or <strong>Arrows</strong>: Move</li>
+              <li><strong>Hold Shift</strong>: Run</li>
+              <li><strong>Space</strong>: Jump</li>
+              <li><strong>E</strong> or <strong>Mouse Click</strong>: Activate Pyrometer / Machinery</li>
+              <li><strong>ESC / P</strong>: Pause &nbsp;|&nbsp; <strong>R</strong>: Restart Level</li>
+            </ul>
+          </div>
+          <div class="howto-card">
+            <h3>Cavern Mechanics</h3>
+            <ul>
+              <li>Match each Pyrometer Node's filament (Red, Blue, Yellow) to its top target gem.</li>
+              <li>Keep Kiln Temperature in the <strong>Green Safe Range (20–55)</strong> to protect Fossil Cores.</li>
+              <li>Every <strong>3rd activation</strong> reverses connected conveyor belts.</li>
+              <li>Avoid falling golden resin droplets, hardened mounds, and heated vents.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-howto-back" class="amber-btn">Back to Menu</button>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section id="screen-settings" class="panel hidden">
+        <h2>SETTINGS</h2>
+        <div class="settings-list">
+          <label class="slider-row">
+            <span>Music Volume</span>
+            <input id="slider-music" type="range" min="0" max="100" value="35" />
+            <span id="val-music">35%</span>
+          </label>
+          <label class="slider-row">
+            <span>SFX Volume</span>
+            <input id="slider-sfx" type="range" min="0" max="100" value="65" />
+            <span id="val-sfx">65%</span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button id="btn-reset-progress" class="amber-btn danger">Reset Progress</button>
+          <button id="btn-settings-back" class="amber-btn">Back to Menu</button>
+        </div>
+      </section>
+
+      <!-- Pause Menu -->
+      <section id="screen-pause" class="panel hidden">
+        <h2>PAUSED</h2>
+        <div class="btn-stack">
+          <button id="btn-resume" class="amber-btn primary">Resume</button>
+          <button id="btn-pause-restart" class="amber-btn">Restart Level</button>
+          <button id="btn-pause-levels" class="amber-btn">Select Level</button>
+          <button id="btn-pause-menu" class="amber-btn">Main Menu</button>
+        </div>
+      </section>
+
+      <!-- Level Complete -->
+      <section id="screen-won" class="panel hidden">
+        <div class="badge">KILN STABILIZED</div>
+        <h2 id="won-title">LEVEL COMPLETE</h2>
+        <p id="won-subtitle" class="subtitle"></p>
+        <div class="btn-stack">
+          <button id="btn-next-level" class="amber-btn primary">Next Level</button>
+          <button id="btn-won-replay" class="amber-btn">Replay Level</button>
+          <button id="btn-won-levels" class="amber-btn">Select Level</button>
+        </div>
+      </section>
+
+      <!-- Game Over -->
+      <section id="screen-lost" class="panel hidden">
+        <div class="badge danger">EXPEDITION FAILED</div>
+        <h2>GAME OVER</h2>
+        <p id="lost-reason" class="subtitle"></p>
+        <div class="btn-stack">
+          <button id="btn-retry" class="amber-btn primary">Retry Level</button>
+          <button id="btn-lost-levels" class="amber-btn">Select Level</button>
+          <button id="btn-lost-menu" class="amber-btn">Main Menu</button>
+        </div>
+      </section>
+
+      <!-- Final Victory -->
+      <section id="screen-victory" class="panel hidden">
+        <div class="badge">LEGENDARY CORE STABILIZED</div>
+        <h1>THE HEART OF AMBER</h1>
+        <p class="subtitle">You mastered all five caverns and preserved the ancient Heart of Amber!</p>
+        <div class="btn-stack">
+          <button id="btn-victory-replay" class="amber-btn primary">Play Again (Level 1)</button>
+          <button id="btn-victory-levels" class="amber-btn">Select Level</button>
+          <button id="btn-victory-menu" class="amber-btn">Main Menu</button>
+        </div>
+      </section>
+    </div>
   </div>
   <script type="module" src="game.js"></script>
 </body>
