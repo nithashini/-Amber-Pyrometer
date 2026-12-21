@@ -1,3 +1,5 @@
+import { createPyrometerNode } from "./pyrometer.js";
+
 export const GameMode = Object.freeze({
   TITLE: "TITLE",
   PLAYING: "PLAYING",
@@ -20,6 +22,11 @@ export function createGameState(worldWidth = 1280, worldHeight = 720) {
       temperature: 320,
       maxTemperature: 1520,
       stability: 1.0,
+      kilnZone: { x: 455, y: 245 },
+      nodes: [
+        createPyrometerNode({ id: "node-1", x: 510, y: 387, targetColor: "yellow", initialColor: "red" }),
+        createPyrometerNode({ id: "node-2", x: 610, y: 387, targetColor: "blue", initialColor: "red" }),
+      ],
     },
     player: {
       x: 180,
@@ -93,6 +100,10 @@ export function createGameState(worldWidth = 1280, worldHeight = 720) {
       state.pyrometer.temperature = 320;
       for (const machine of state.machinery) {
         machine.activated = false;
+      }
+      for (const node of state.pyrometer.nodes) {
+        node.activated = false;
+        node.selectedColor = "red";
       }
     },
   };

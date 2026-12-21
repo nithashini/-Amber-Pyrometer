@@ -2,6 +2,13 @@ import { createGameState, GameMode } from "./js/state.js";
 import { createInputManager } from "./js/input.js";
 import { createCavernRenderer } from "./js/cavern.js";
 import { updatePlayer, drawPlayer } from "./js/player.js";
+import {
+  interactWithNode,
+  getNodeAtPoint,
+  getNearestNode,
+  evaluatePyrometer,
+  drawPyrometer,
+} from "./js/pyrometer.js";
 
 const WORLD_WIDTH = 1280;
 const WORLD_HEIGHT = 720;
@@ -64,17 +71,35 @@ function update(dt) {
     return;
   }
 
+  const mouse = input.getMouse();
+  if (mouse.wasPressed) {
+    const clickedNode = getNodeAtPoint(pyrometer.nodes, mouse.x, mouse.y);
+    if (clickedNode) {
+      interactWithNode(clickedNode);
+    }
+  }
+
   if (input.wasPressed("KeyE")) {
-    const px = player.x + player.width / 2;
-    const py = player.y + player.height / 2;
-    for (const m of machinery) {
-      const mx = m.x + m.width / 2;
-      const my = m.y + m.height / 2;
-      if (Math.hypot(px - mx, py - my) < 76 && !m.activated) {
-        m.activated = true;
-        pyrometer.temperature = Math.min(pyrometer.maxTemperature, pyrometer.temperature + 150);
+    const nearestNode = getNearestNode(pyrometer.nodes, player);
+    if (nearestNode) {
+      interactWithNode(nearestNode);
+    } else {
+      const px = player.x + player.width / 2;
+      const py = player.y + player.height / 2;
+      for (const m of machinery) {
+        const mx = m.x + m.width / 2;
+        const my = m.y + m.height / 2;
+        if (Math.hypot(px - mx, py - my) < 76 && !m.activated) {
+          m.activated = true;
+          pyrometer.temperature = Math.min(pyrometer.maxTemperature, pyrometer.temperature + 150);
+        }
       }
     }
+  }
+
+  const pyrometerStatus = evaluatePyrometer(pyrometer.nodes);
+  if (pyrometerStatus.regulated && pyrometer.temperature < 920) {
+    pyrometer.temperature = Math.min(920, pyrometer.temperature + 220 * dt);
   }
 
   updatePlayer(player, input, world, platforms, dt);
@@ -118,6 +143,7 @@ function render(dt) {
   const state = gameState.get();
 
   cavern.render(ctx, state, dt);
+  drawPyrometer(ctx, state.pyrometer, state.player, state.elapsedTime);
   drawPlayer(ctx, state.player, input.getMouse());
   drawHUD(ctx, state);
 
