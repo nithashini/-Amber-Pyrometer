@@ -161,12 +161,12 @@ function drawHUD(ctx, state) {
 
   ctx.fillStyle = "#f6dca8";
   ctx.font = "600 14px 'Segoe UI', sans-serif";
-  ctx.fillText("G1520: AMBER PYROMETER", 34, 40);
+  ctx.fillText("LEVEL 1: AMBER AWAKENING", 34, 40);
 
   const trend = pyrometer.tempDelta > 0.01 ? "▲" : pyrometer.tempDelta < -0.01 ? "▼" : "●";
   ctx.fillStyle = temp >= 75 ? "#ff7a6b" : "#ffb84d";
   ctx.font = "13px 'Segoe UI', sans-serif";
-  ctx.fillText(`Kiln Temp: ${temp.toFixed(1)} / 100  ${trend}`, 34, 60);
+  ctx.fillText(`Kiln Temp: ${temp.toFixed(1)} / 100  ${trend}  (Safe: 20-55)`, 34, 60);
 
   // 5-zone temperature gauge: blue (0-20), green (20-55), yellow (55-75), orange (75-90), red (90-100)
   const zones = [
@@ -185,6 +185,36 @@ function drawHUD(ctx, state) {
   const markerX = barX + (temp / pyrometer.maxTemperature) * barW;
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(markerX - 2, barY - 3, 4, barH + 6);
+  ctx.restore();
+}
+
+function drawTutorial(ctx, state) {
+  if (state.mode !== GameMode.PLAYING) return;
+
+  const { nodes } = state.pyrometer;
+  const status = evaluatePyrometer(nodes);
+  const anyActive = nodes.some((n) => n.activated);
+
+  let tip = "";
+  if (!anyActive) {
+    tip = "TUTORIAL: Move (A/D) & Jump (SPACE) to the Pyrometer Nodes. Press E or Click to activate.";
+  } else if (!status.regulated) {
+    tip = "TUTORIAL: Press E or Click each Node to match its top gem color (Red / Blue / Yellow).";
+  } else {
+    tip = "TUTORIAL: Kiln regulated! Keep Temp in the GREEN safe range (20-55) to protect the Fossil Core.";
+  }
+
+  ctx.save();
+  ctx.fillStyle = "rgba(18, 10, 5, 0.82)";
+  ctx.fillRect(310, 18, 660, 38);
+  ctx.strokeStyle = "rgba(255, 195, 90, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(310, 18, 660, 38);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffe39f";
+  ctx.font = "600 13px 'Segoe UI', sans-serif";
+  ctx.fillText(tip, 640, 42);
   ctx.restore();
 }
 
@@ -214,6 +244,7 @@ function render(dt) {
   }
   drawPlayer(ctx, state.player, input.getMouse());
   drawHUD(ctx, state);
+  drawTutorial(ctx, state);
 
   if (state.mode === GameMode.TITLE) {
     drawOverlay(ctx, "G1520: AMBER PYROMETER", "Press SPACE, ENTER, or Click to Enter the Cavern");
@@ -222,7 +253,7 @@ function render(dt) {
   } else if (state.mode === GameMode.LOST) {
     drawOverlay(ctx, "FOSSIL CORE MELTED", "Kiln exceeded safe temperature! Press R or Click to Retry");
   } else if (state.mode === GameMode.WON) {
-    drawOverlay(ctx, "FOSSIL CORES PROTECTED", "Kiln zone stabilized! Press R or Click to Play Again");
+    drawOverlay(ctx, "LEVEL 1 COMPLETE: AMBER AWAKENING", "Fossil Core Protected! Press R or Click to Replay");
   }
 }
 
