@@ -4,6 +4,7 @@ export const GameMode = Object.freeze({
   TITLE: "TITLE",
   PLAYING: "PLAYING",
   PAUSED: "PAUSED",
+  LOST: "LOST",
 });
 
 /**
@@ -19,8 +20,11 @@ export function createGameState(worldWidth = 1280, worldHeight = 720) {
       gravity: 1400,
     },
     pyrometer: {
-      temperature: 320,
-      maxTemperature: 1520,
+      temperature: 50,
+      maxTemperature: 100,
+      safeTarget: 50,
+      meltLimit: 95,
+      tempDelta: 0,
       stability: 1.0,
       kilnZone: { x: 455, y: 245 },
       nodes: [
@@ -97,7 +101,9 @@ export function createGameState(worldWidth = 1280, worldHeight = 720) {
     },
     restartLevel() {
       this.resetPlayer();
-      state.pyrometer.temperature = 320;
+      state.pyrometer.temperature = 50;
+      state.pyrometer.tempDelta = 0;
+      state.mode = GameMode.PLAYING;
       for (const machine of state.machinery) {
         machine.activated = false;
       }

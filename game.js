@@ -60,6 +60,13 @@ function update(dt) {
     return;
   }
 
+  if (state.mode === GameMode.LOST) {
+    if (input.wasPressed("KeyR") || input.wasPressed("Enter") || input.getMouse().wasPressed) {
+      gameState.restartLevel();
+    }
+    return;
+  }
+
   if (state.mode !== GameMode.PLAYING) {
     return;
   }
@@ -98,28 +105,72 @@ function update(dt) {
   }
 
   const pyrometerStatus = evaluatePyrometer(pyrometer.nodes);
-  if (pyrometerStatus.regulated && pyrometer.temperature < 920) {
-    pyrometer.temperature = Math.min(920, pyrometer.temperature + 220 * dt);
+  const prevTemp = pyrometer.temperature;
+
+  if (pyrometerStatus.regulated) {
+    // Regulate smoothly toward safe target range (50)
+    const diff = pyrometer.safeTarget - pyrometer.temperature;
+    pyrometer.temperature += diff * Math.min(1, 2.5 * dt);
+  } else if (pyrometerStatus.hasMismatch) {
+    // Dangerous temperature surge on incorrect filament match
+    pyrometer.temperature += 14 * dt;
+  } else {
+    // Gradual ambient heat buildup
+    pyrometer.temperature += 2.2 * dt;
+  }
+
+  pyrometer.temperature = Math.max(0, Math.min(pyrometer.maxTemperature, pyrometer.temperature));
+  pyrometer.tempDelta = pyrometer.temperature - prevTemp;
+
+  if (pyrometer.temperature >= pyrometer.meltLimit) {
+    gameState.setMode(GameMode.LOST);
+    return;
   }
 
   updatePlayer(player, input, world, platforms, dt);
 }
 
 function drawHUD(ctx, state) {
+  const { pyrometer } = state;
+  const temp = pyrometer.temperature;
+  const barX = 34;
+  const barY = 72;
+  const barW = 230;
+  const barH = 12;
+
   ctx.save();
-  ctx.fillStyle = "rgba(18, 10, 5, 0.72)";
-  ctx.fillRect(20, 18, 250, 58);
-  ctx.strokeStyle = "rgba(255, 185, 72, 0.35)";
+  ctx.fillStyle = "rgba(18, 10, 5, 0.78)";
+  ctx.fillRect(20, 18, 260, 82);
+  ctx.strokeStyle = temp >= 75 ? "rgba(255, 92, 77, 0.7)" : "rgba(255, 185, 72, 0.35)";
   ctx.lineWidth = 1;
-  ctx.strokeRect(20, 18, 250, 58);
+  ctx.strokeRect(20, 18, 260, 82);
 
   ctx.fillStyle = "#f6dca8";
   ctx.font = "600 14px 'Segoe UI', sans-serif";
   ctx.fillText("G1520: AMBER PYROMETER", 34, 40);
 
-  ctx.fillStyle = "#ffb84d";
+  const trend = pyrometer.tempDelta > 0.01 ? "▲" : pyrometer.tempDelta < -0.01 ? "▼" : "●";
+  ctx.fillStyle = temp >= 75 ? "#ff7a6b" : "#ffb84d";
   ctx.font = "13px 'Segoe UI', sans-serif";
-  ctx.fillText(`Core Temp: ${state.pyrometer.temperature}°C / ${state.pyrometer.maxTemperature}°C`, 34, 62);
+  ctx.fillText(`Kiln Temp: ${temp.toFixed(1)} / 100  ${trend}`, 34, 60);
+
+  // 5-zone temperature gauge: blue (0-20), green (20-55), yellow (55-75), orange (75-90), red (90-100)
+  const zones = [
+    { start: 0, end: 0.2, color: "#3b82f6" },
+    { start: 0.2, end: 0.55, color: "#22c55e" },
+    { start: 0.55, end: 0.75, color: "#eab308" },
+    { start: 0.75, end: 0.9, color: "#f97316" },
+    { start: 0.9, end: 1.0, color: "#ef4444" },
+  ];
+  for (const z of zones) {
+    ctx.fillStyle = z.color;
+    ctx.fillRect(barX + z.start * barW, barY, (z.end - z.start) * barW, barH);
+  }
+
+  // Current temperature marker
+  const markerX = barX + (temp / pyrometer.maxTemperature) * barW;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(markerX - 2, barY - 3, 4, barH + 6);
   ctx.restore();
 }
 
@@ -151,6 +202,8 @@ function render(dt) {
     drawOverlay(ctx, "G1520: AMBER PYROMETER", "Press SPACE, ENTER, or Click to Enter the Cavern");
   } else if (state.mode === GameMode.PAUSED) {
     drawOverlay(ctx, "PAUSED", "Press ESC or P to Resume");
+  } else if (state.mode === GameMode.LOST) {
+    drawOverlay(ctx, "FOSSIL CORE MELTED", "Kiln exceeded safe temperature! Press R or Click to Retry");
   }
 }
 
