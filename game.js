@@ -1,0 +1,145 @@
+import { createGameState, GameMode } from "./js/state.js";
+import { createInputManager } from "./js/input.js";
+import { createCavernRenderer } from "./js/cavern.js";
+import { updatePlayer, drawPlayer } from "./js/player.js";
+
+const WORLD_WIDTH = 1280;
+const WORLD_HEIGHT = 720;
+
+const canvas = document.getElementById("game-canvas");
+const ctx = canvas.getContext("2d");
+
+const gameState = createGameState(WORLD_WIDTH, WORLD_HEIGHT);
+const input = createInputManager(canvas, WORLD_WIDTH, WORLD_HEIGHT);
+const cavern = createCavernRenderer(WORLD_WIDTH, WORLD_HEIGHT);
+
+function resizeCanvas() {
+  const aspect = WORLD_WIDTH / WORLD_HEIGHT;
+  const maxWidth = window.innerWidth;
+  const maxHeight = window.innerHeight;
+
+  let displayWidth = maxWidth;
+  let displayHeight = displayWidth / aspect;
+
+  if (displayHeight > maxHeight) {
+    displayHeight = maxHeight;
+    displayWidth = displayHeight * aspect;
+  }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = `${Math.floor(displayWidth)}px`;
+  canvas.style.height = `${Math.floor(displayHeight)}px`;
+  canvas.width = Math.floor(WORLD_WIDTH * dpr);
+  canvas.height = Math.floor(WORLD_HEIGHT * dpr);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function update(dt) {
+  const state = gameState.get();
+  state.elapsedTime += dt;
+
+  if (input.wasPressed("Escape") || input.wasPressed("KeyP")) {
+    gameState.togglePause();
+  }
+
+  if (state.mode === GameMode.TITLE) {
+    if (input.wasPressed("Enter") || input.wasPressed("Space") || input.getMouse().wasPressed) {
+      gameState.setMode(GameMode.PLAYING);
+    }
+    return;
+  }
+
+  if (state.mode !== GameMode.PLAYING) {
+    return;
+  }
+
+  const { player, world, platforms, machinery, pyrometer } = state;
+
+  if (input.wasPressed("KeyR")) {
+    gameState.restartLevel();
+    return;
+  }
+
+  if (input.wasPressed("KeyE")) {
+    const px = player.x + player.width / 2;
+    const py = player.y + player.height / 2;
+    for (const m of machinery) {
+      const mx = m.x + m.width / 2;
+      const my = m.y + m.height / 2;
+      if (Math.hypot(px - mx, py - my) < 76 && !m.activated) {
+        m.activated = true;
+        pyrometer.temperature = Math.min(pyrometer.maxTemperature, pyrometer.temperature + 150);
+      }
+    }
+  }
+
+  updatePlayer(player, input, world, platforms, dt);
+}
+
+function drawHUD(ctx, state) {
+  ctx.save();
+  ctx.fillStyle = "rgba(18, 10, 5, 0.72)";
+  ctx.fillRect(20, 18, 250, 58);
+  ctx.strokeStyle = "rgba(255, 185, 72, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(20, 18, 250, 58);
+
+  ctx.fillStyle = "#f6dca8";
+  ctx.font = "600 14px 'Segoe UI', sans-serif";
+  ctx.fillText("G1520: AMBER PYROMETER", 34, 40);
+
+  ctx.fillStyle = "#ffb84d";
+  ctx.font = "13px 'Segoe UI', sans-serif";
+  ctx.fillText(`Core Temp: ${state.pyrometer.temperature}°C / ${state.pyrometer.maxTemperature}°C`, 34, 62);
+  ctx.restore();
+}
+
+function drawOverlay(ctx, title, subtitle) {
+  ctx.save();
+  ctx.fillStyle = "rgba(8, 4, 2, 0.62)";
+  ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffd685";
+  ctx.font = "700 44px 'Segoe UI', sans-serif";
+  ctx.fillText(title, WORLD_WIDTH / 2, WORLD_HEIGHT / 2 - 18);
+
+  ctx.fillStyle = "#e8c589";
+  ctx.font = "18px 'Segoe UI', sans-serif";
+  ctx.fillText(subtitle, WORLD_WIDTH / 2, WORLD_HEIGHT / 2 + 24);
+  ctx.restore();
+}
+
+function render(dt) {
+  const state = gameState.get();
+
+  cavern.render(ctx, state, dt);
+  drawPlayer(ctx, state.player, input.getMouse());
+  drawHUD(ctx, state);
+
+  if (state.mode === GameMode.TITLE) {
+    drawOverlay(ctx, "G1520: AMBER PYROMETER", "Press SPACE, ENTER, or Click to Enter the Cavern");
+  } else if (state.mode === GameMode.PAUSED) {
+    drawOverlay(ctx, "PAUSED", "Press ESC or P to Resume");
+  }
+}
+
+let lastTime = performance.now();
+
+function gameLoop(now) {
+  const rawDt = (now - lastTime) / 1000;
+  lastTime = now;
+  const dt = Math.min(rawDt, 0.05);
+
+  update(dt);
+  render(dt);
+  input.endFrame();
+
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
