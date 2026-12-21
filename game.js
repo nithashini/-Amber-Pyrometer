@@ -9,6 +9,7 @@ import {
   evaluatePyrometer,
   drawPyrometer,
 } from "./js/pyrometer.js";
+import { updateFossilCore, drawFossilCore, CoreStatus } from "./js/fossilCore.js";
 
 const WORLD_WIDTH = 1280;
 const WORLD_HEIGHT = 720;
@@ -60,7 +61,7 @@ function update(dt) {
     return;
   }
 
-  if (state.mode === GameMode.LOST) {
+  if (state.mode === GameMode.LOST || state.mode === GameMode.WON) {
     if (input.wasPressed("KeyR") || input.wasPressed("Enter") || input.getMouse().wasPressed) {
       gameState.restartLevel();
     }
@@ -124,6 +125,19 @@ function update(dt) {
 
   if (pyrometer.temperature >= pyrometer.meltLimit) {
     gameState.setMode(GameMode.LOST);
+    return;
+  }
+
+  for (const core of state.fossilCores) {
+    updateFossilCore(core, pyrometer.temperature, pyrometerStatus.regulated, dt);
+  }
+
+  if (state.fossilCores.some((c) => c.status === CoreStatus.MELTED)) {
+    gameState.setMode(GameMode.LOST);
+    return;
+  }
+  if (state.fossilCores.length > 0 && state.fossilCores.every((c) => c.status === CoreStatus.PROTECTED)) {
+    gameState.setMode(GameMode.WON);
     return;
   }
 
@@ -195,6 +209,9 @@ function render(dt) {
 
   cavern.render(ctx, state, dt);
   drawPyrometer(ctx, state.pyrometer, state.player, state.elapsedTime);
+  for (const core of state.fossilCores) {
+    drawFossilCore(ctx, core, state.elapsedTime);
+  }
   drawPlayer(ctx, state.player, input.getMouse());
   drawHUD(ctx, state);
 
@@ -204,6 +221,8 @@ function render(dt) {
     drawOverlay(ctx, "PAUSED", "Press ESC or P to Resume");
   } else if (state.mode === GameMode.LOST) {
     drawOverlay(ctx, "FOSSIL CORE MELTED", "Kiln exceeded safe temperature! Press R or Click to Retry");
+  } else if (state.mode === GameMode.WON) {
+    drawOverlay(ctx, "FOSSIL CORES PROTECTED", "Kiln zone stabilized! Press R or Click to Play Again");
   }
 }
 

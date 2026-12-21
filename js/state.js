@@ -1,10 +1,12 @@
 import { createPyrometerNode } from "./pyrometer.js";
+import { createFossilCore, CoreStatus } from "./fossilCore.js";
 
 export const GameMode = Object.freeze({
   TITLE: "TITLE",
   PLAYING: "PLAYING",
   PAUSED: "PAUSED",
   LOST: "LOST",
+  WON: "WON",
 });
 
 /**
@@ -46,6 +48,9 @@ export function createGameState(worldWidth = 1280, worldHeight = 720) {
       anim: "idle",
       animTime: 0,
     },
+    fossilCores: [
+      createFossilCore({ id: "core-1", x: 560, y: 576, kilnZoneId: "zone-1" }),
+    ],
     machinery: [
       {
         id: "amber-valve-1",
@@ -110,6 +115,11 @@ export function createGameState(worldWidth = 1280, worldHeight = 720) {
       for (const node of state.pyrometer.nodes) {
         node.activated = false;
         node.selectedColor = "red";
+      }
+      for (const core of state.fossilCores) {
+        core.health = core.maxHealth;
+        core.protectionProgress = 0;
+        core.status = CoreStatus.STABLE;
       }
     },
   };
